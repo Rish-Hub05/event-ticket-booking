@@ -74,6 +74,8 @@ export const eventSearchSchema = z
 
 export const addSeatsSchema = z.object({ seats: wholeNumber('Seats', 1) });
 
+export const bookTicketsSchema = z.object({ tickets: wholeNumber('Number of tickets', 1) });
+
 /** Parse input with a schema, converting failures into a ValidationError with field details. */
 export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const result = schema.safeParse(input);
