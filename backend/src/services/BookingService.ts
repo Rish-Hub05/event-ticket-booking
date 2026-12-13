@@ -1,9 +1,7 @@
 import { ConflictError, ForbiddenError, NotFoundError } from '../domain/errors';
-import type { Booking, Event } from '../domain/models';
+import { hasEventStarted, type Booking, type Event } from '../domain/models';
 import type { BookingRepository, Clock, EventRepository } from '../domain/ports';
 import { bookTicketsSchema, parseInput } from '../domain/validation';
-
-const hasStarted = (event: Event, now: Date) => event.dateTime.getTime() <= now.getTime();
 
 /** Ticket booking and cancellation. */
 export class BookingService {
@@ -66,7 +64,7 @@ export class BookingService {
     const now = this.now();
     const event = await this.events.findById(booking.eventId);
     if (!event) throw new ConflictError('EVENT_UNAVAILABLE', 'This event no longer exists, so the booking cannot be cancelled');
-    if (hasStarted(event, now)) {
+    if (hasEventStarted(event, now)) {
       throw new ConflictError('EVENT_STARTED', 'Bookings cannot be cancelled after the event has started');
     }
 
@@ -79,7 +77,7 @@ export class BookingService {
   }
 
   private assertBookable(event: Event, tickets: number, now: Date) {
-    if (hasStarted(event, now)) {
+    if (hasEventStarted(event, now)) {
       throw new ConflictError('EVENT_STARTED', 'This event has already started and can no longer be booked');
     }
     if (event.seatsAvailable === 0) throw new ConflictError('SOLD_OUT', 'This event is sold out');

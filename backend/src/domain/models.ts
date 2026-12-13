@@ -76,3 +76,7 @@ export interface EventSearchCriteria {
 }
 
 export const toPublicUser = ({ passwordHash: _hash, ...rest }: User): PublicUser => rest;
+
+/** An event counts as started from its scheduled date/time onwards. */
+export const hasEventStarted = (event: Pick<Event, 'dateTime'>, now: Date) =>
+  event.dateTime.getTime() <= now.getTime();
