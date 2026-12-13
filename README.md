@@ -187,7 +187,7 @@ npm run test:report          # regenerates docs/TEST_REPORT.md (add -- --integra
 
 `render.yaml` runs the same app as one long-running Node service: New → Blueprint, then set `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-Live app: _add your deployment URL here_
+Live app: https://event-ticket-booking-iota-dusky.vercel.app/
 
 ## Screenshots
 
