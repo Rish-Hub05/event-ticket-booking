@@ -11,7 +11,8 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:integration": "jest -c jest.integration.config.js --runInBand",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:sample": "tsx src/scripts/seedAdmin.ts --with-sample-events"
   },
   "license": "MIT",
   "dependencies": {
