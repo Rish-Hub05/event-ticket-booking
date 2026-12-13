@@ -7,7 +7,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoBookingRepository } from '../../src/infrastructure/mongo/MongoBookingRepository';
 import { MongoEventRepository } from '../../src/infrastructure/mongo/MongoEventRepository';
 import { MongoUserRepository } from '../../src/infrastructure/mongo/MongoUserRepository';
-import { EventModel } from '../../src/infrastructure/mongo/models';
+import { EventModel, UserModel } from '../../src/infrastructure/mongo/models';
+import { ensureAdmin, seedSampleEvents } from '../../src/infrastructure/mongo/seed';
 import { describeRepositoryContracts } from '../contracts/repositoryContracts';
 
 let mongo: MongoMemoryServer;
@@ -49,5 +50,24 @@ describe('MongoDB: unique event code index', () => {
 
     await expect(events.create({ ...base, code: 'UNIQUE-1' })).rejects.toMatchObject({ status: 409, code: 'EVENT_CODE_TAKEN' });
     await expect(EventModel.countDocuments({ code: 'UNIQUE-1' })).resolves.toBe(1);
+  });
+});
+
+describe('MongoDB: seeding', () => {
+  it('creates the admin once and promotes an existing account without changing its password', async () => {
+    const users = new MongoUserRepository();
+    await users.create({ name: 'Existing', email: 'boss@example.com', passwordHash: 'original-hash', role: 'user' });
+
+    await ensureAdmin({ name: 'Boss', email: 'BOSS@example.com', password: 'Admin@123' });
+    await ensureAdmin({ name: 'Boss', email: 'boss@example.com', password: 'Admin@123' });
+
+    await expect(users.findByEmail('boss@example.com')).resolves.toMatchObject({ role: 'admin', passwordHash: 'original-hash' });
+    await expect(UserModel.countDocuments()).resolves.toBe(1);
+  });
+
+  it('inserts sample events idempotently', async () => {
+    const count = await seedSampleEvents();
+    await seedSampleEvents();
+    await expect(EventModel.countDocuments()).resolves.toBe(count);
   });
 });
