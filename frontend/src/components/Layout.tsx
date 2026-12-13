@@ -29,7 +29,7 @@ export function Layout() {
           <NavLink to="/" aria-label="Stubs home">
             <Logo />
           </NavLink>
-          <nav className="flex flex-1 items-center gap-1" aria-label="Main">
+          <nav className="order-last -mx-3 flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:flex-1" aria-label="Main">
             <NavLink to="/" end className={navClass}>
               Events
             </NavLink>
@@ -42,7 +42,7 @@ export function Layout() {
               </NavLink>
             )}
           </nav>
-          <div className="flex items-center gap-3 text-sm">
+          <div className="ml-auto flex items-center gap-3 text-sm sm:ml-0">
             <span className="hidden text-white/70 sm:inline">{user?.name}</span>
             <button type="button" onClick={logout} className="rounded-full px-3 py-1.5 font-semibold text-white/80 ring-1 ring-white/25 hover:text-white">
               Sign out
