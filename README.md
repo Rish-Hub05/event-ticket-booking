@@ -50,7 +50,9 @@ event-ticket-booking/
 │   │   ├── http/                Routes, auth/admin middleware, JSON error handler
 │   │   ├── container.ts         Composition root (wires services to adapters)
 │   │   ├── app.ts               Express app factory (no side effects, easy to test)
-│   │   └── server.ts            Connects to MongoDB and starts listening
+│   │   ├── bootstrap.ts         Connects to MongoDB, seeds, builds the app
+│   │   ├── server.ts            Long-running server (local, Render)
+│   │   └── serverless.ts        Vercel function entry (cached app + connection)
 │   └── tests/
 │       ├── unit/                Service specs + repository contract on in-memory fakes
 │       ├── api/                 HTTP specs through Supertest
@@ -61,7 +63,9 @@ event-ticket-booking/
 │   └── src/{api,auth,components,pages,lib}
 ├── docs/                        Screenshots and TEST_REPORT.md
 ├── prompts/                     AI chat history (see My AI Usage)
-└── render.yaml                  One-click Render deployment
+├── api/index.js                 Vercel function → backend/dist/serverless.js
+├── vercel.json                  Vercel build and routing
+└── render.yaml                  Render deployment (alternative)
 ```
 
 **Design choices**
@@ -170,14 +174,20 @@ npm run test:report          # regenerates docs/TEST_REPORT.md (add -- --integra
 
 ## Deployment
 
-The repository includes a Render Blueprint (`render.yaml`) that runs API and frontend as one free web service.
+### Vercel (used for the live demo)
 
-1. Create a free **MongoDB Atlas** cluster. Add a database user, allow network access from `0.0.0.0/0`, and copy the connection string. Add a database name to it, for example `.../event-ticket-booking?retryWrites=true&w=majority`.
-2. On **Render**, choose New → Blueprint and pick this repository.
-3. When prompted, set `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. `JWT_SECRET` is generated for you.
-4. Deploy. On start-up the server creates the admin account and the demo events.
+`vercel.json` serves the React build as static files and runs the Express API as one serverless function (`api/index.js` → `backend/src/serverless.ts`). The function reuses its MongoDB connection between requests.
 
-Live app: _add your Render URL here_
+1. **MongoDB Atlas:** create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0`, because Vercel has no fixed IP. Copy the connection string and add a database name, for example `mongodb+srv://USER:PASS@cluster0.xxxx.mongodb.net/event-ticket-booking?retryWrites=true&w=majority`.
+2. **Vercel:** choose Add New → Project and import this repository. Keep the root directory as the repo root; the build settings come from `vercel.json`.
+3. **Environment variables:** set `MONGODB_URI`, `JWT_SECRET` (a long random string), `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `SEED_SAMPLE_EVENTS=true`.
+4. Deploy. The first request creates the admin account and the demo events.
+
+### Render (alternative)
+
+`render.yaml` runs the same app as one long-running Node service: New → Blueprint, then set `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+Live app: _add your deployment URL here_
 
 ## Screenshots
 
