@@ -219,3 +219,47 @@ describe('BookingService', () => {
     });
   });
 });
+
+describe('BookingService resilience', () => {
+  it('returns reserved seats if the booking cannot be stored', async () => {
+    const events = new InMemoryEventRepository();
+    const bookings = new InMemoryBookingRepository();
+    jest.spyOn(bookings, 'create').mockRejectedValueOnce(new Error('database unavailable'));
+    const service = new BookingService(events, bookings, () => FIXED_NOW);
+    const event = await events.create({
+      code: 'RESILIENT',
+      name: 'Resilience Test',
+      venue: 'Lab',
+      category: 'conference',
+      dateTime: inDays(3),
+      ticketPrice: 100,
+      seatsAvailable: 4,
+    });
+
+    await expect(service.book('user-1', event.id, { tickets: 3 })).rejects.toThrow('database unavailable');
+    expect((await events.findById(event.id))?.seatsAvailable).toBe(4);
+  });
+
+  it('reports the latest seat count when seats vanish between check and reservation', async () => {
+    const events = new InMemoryEventRepository();
+    const service = new BookingService(events, new InMemoryBookingRepository(), () => FIXED_NOW);
+    const event = await events.create({
+      code: 'RACE-2',
+      name: 'Race',
+      venue: 'Lab',
+      category: 'conference',
+      dateTime: inDays(3),
+      ticketPrice: 100,
+      seatsAvailable: 4,
+    });
+    jest.spyOn(events, 'reserveSeats').mockImplementationOnce(async () => {
+      await events.update(event.id, { seatsAvailable: 1 });
+      return null;
+    });
+
+    await expect(service.book('user-1', event.id, { tickets: 3 })).rejects.toMatchObject({
+      code: 'NOT_ENOUGH_SEATS',
+      message: 'Only 1 seat available',
+    });
+  });
+});

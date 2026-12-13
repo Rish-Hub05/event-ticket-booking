@@ -42,7 +42,7 @@ export function createTestApp() {
     return res.body.token as string;
   };
 
-  return { app, clock, repositories, registerUser, createAdmin };
+  return { app, clock, services, repositories, registerUser, createAdmin };
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
